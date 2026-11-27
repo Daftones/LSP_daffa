@@ -1,0 +1,1 @@
+<span class="badge {{ ['pending'=>'text-bg-warning','accepted'=>'text-bg-success','rejected'=>'text-bg-danger'][$status] ?? 'text-bg-secondary' }}">{{ ['pending'=>'Menunggu','accepted'=>'Diterima','rejected'=>'Ditolak'][$status] ?? $status }}</span>

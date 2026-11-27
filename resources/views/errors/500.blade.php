@@ -1,0 +1,1 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Gangguan aplikasi</title><body style="font-family:system-ui;padding:3rem"><h1>Terjadi gangguan aplikasi</h1><p role="alert" style="color:#a00">Server tidak dapat memproses permintaan. Hubungi panitia atau coba lagi nanti.</p><a href="/">Kembali ke beranda</a></body></html>

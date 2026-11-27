@@ -1,0 +1,1 @@
+<form method="post" action="{{ $url }}" class="d-flex gap-2">@csrf<button name="status" value="accepted" class="btn btn-success btn-sm">Terima</button><button name="status" value="rejected" class="btn btn-outline-danger btn-sm">Tolak</button></form>

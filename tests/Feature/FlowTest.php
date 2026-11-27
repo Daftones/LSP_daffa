@@ -1,0 +1,39 @@
+<?php
+namespace Tests\Feature;
+use App\Models\{User,Sport,Registration,Payment,Announcement};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+class FlowTest extends TestCase {
+ use RefreshDatabase;
+ public function test_registration_verification_and_payment(): void {
+  $admin=User::create(['name'=>'Admin','email'=>'admin@example.test','password'=>'password123','role'=>'admin','status'=>'accepted']);
+  $sport=Sport::create(['name'=>'Futsal','description'=>'Demo','fee'=>50000,'quota'=>1,'event_date'=>now()->addDay()->toDateString()]);
+  $this->post('/register',['name'=>'Peserta','email'=>'peserta@example.test','password'=>'password123','password_confirmation'=>'password123'])->assertRedirect('/status');
+  $user=User::where('email','peserta@example.test')->firstOrFail();
+  $this->post('/login',['email'=>$user->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->actingAs($admin)->post('/admin/users/'.$user->id,['status'=>'accepted'])->assertSessionHas('success');
+  $this->actingAs($user->fresh())->post('/sports/'.$sport->id.'/register')->assertSessionHas('success');
+  $reg=Registration::firstOrFail();
+  $this->post('/sports/'.$sport->id.'/register')->assertSessionHasErrors('sport');
+  $this->post('/admin/registrations/'.$reg->id,['status'=>'accepted'])->assertForbidden();
+  $this->actingAs($admin)->post('/admin/registrations/'.$reg->id,['status'=>'accepted'])->assertSessionHas('success');
+  Storage::fake('local');
+  $file=UploadedFile::fake()->create('bukti.pdf',20,'application/pdf');
+  $this->actingAs($user->fresh())->post('/registrations/'.$reg->id.'/pay',['amount'=>50000,'proof'=>$file])->assertSessionHas('success');
+  $payment=Payment::firstOrFail();
+  Storage::disk('local')->assertExists($payment->proof);
+  $this->actingAs($admin)->post('/admin/payments/'.$payment->id,['status'=>'accepted'])->assertSessionHas('success');
+  $this->assertDatabaseHas('payments',['id'=>$payment->id,'status'=>'accepted']);
+ }
+ public function test_announcement_crud(): void {
+  $admin=User::create(['name'=>'Admin','email'=>'admin@example.test','password'=>'password123','role'=>'admin','status'=>'accepted']);
+  $this->actingAs($admin)->post('/admin/announcements',['title'=>'Info','body'=>'Isi'])->assertSessionHas('success');
+  $a=Announcement::firstOrFail();
+  $this->put('/admin/announcements/'.$a->id,['title'=>'Info baru','body'=>'Isi'])->assertSessionHas('success');
+  $this->assertDatabaseHas('announcements',['id'=>$a->id,'title'=>'Info baru']);
+  $this->delete('/admin/announcements/'.$a->id)->assertSessionHas('success');
+  $this->assertDatabaseMissing('announcements',['id'=>$a->id]);
+ }
+}

@@ -76,4 +76,18 @@
         </div>
     </div>
 </section>
+@if($mode==='login' && session('login_modal_message'))
+    <div class="login-modal-backdrop" data-login-modal>
+        <section class="login-modal" role="alertdialog" aria-modal="true" aria-labelledby="login-modal-title" aria-describedby="login-modal-message">
+            <div class="login-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 id="login-modal-title">Tidak dapat masuk</h2>
+            <p id="login-modal-message">{{ session('login_modal_message') }}</p>
+            <button class="button button-lime login-modal-confirm" type="button" data-login-modal-dismiss>Coba Lagi</button>
+        </section>
+    </div>
+@endif
 @endsection

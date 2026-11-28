@@ -8,12 +8,18 @@ use Tests\TestCase;
 class FlowTest extends TestCase {
  use RefreshDatabase;
  public function test_login_reports_credentials_and_account_status(): void {
+  $this->get('/login')->assertDontSee('role="alertdialog"',false);
+  $this->from('/login')->followingRedirects()->post('/login',['email'=>'unknown@example.test','password'=>'incorrect'])
+   ->assertOk()->assertSee('Email atau password yang Anda masukkan salah.')->assertSee('role="alertdialog"',false)
+   ->assertDontSee('Periksa kembali informasi berikut:');
+  $this->assertGuest();
+
   $pending=User::create(['name'=>'Pending','email'=>'pending@example.test','password'=>'password123','role'=>'peserta','status'=>'pending']);
-  $this->post('/login',['email'=>$pending->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->post('/login',['email'=>$pending->email,'password'=>'password123'])->assertSessionHas('login_modal_message','Akun Anda belum diterima oleh panitia.');
   $this->assertGuest();
 
   $rejected=User::create(['name'=>'Rejected','email'=>'rejected@example.test','password'=>'password123','role'=>'peserta','status'=>'rejected']);
-  $this->post('/login',['email'=>$rejected->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->post('/login',['email'=>$rejected->email,'password'=>'password123'])->assertSessionHas('login_modal_message','Akun Anda ditolak. Hubungi panitia untuk informasi lebih lanjut.');
   $this->assertGuest();
 
   $accepted=User::create(['name'=>'Accepted','email'=>'accepted@example.test','password'=>'password123','role'=>'peserta','status'=>'accepted']);
@@ -25,7 +31,7 @@ class FlowTest extends TestCase {
   $sport=Sport::create(['name'=>'Futsal','description'=>'Demo','fee'=>50000,'quota'=>1,'event_date'=>now()->addDay()->toDateString()]);
   $this->post('/register',['name'=>'Peserta','email'=>'peserta@example.test','password'=>'password123','password_confirmation'=>'password123'])->assertRedirect('/status');
   $user=User::where('email','peserta@example.test')->firstOrFail();
-  $this->post('/login',['email'=>$user->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->post('/login',['email'=>$user->email,'password'=>'password123'])->assertSessionHas('login_modal_message','Akun Anda belum diterima oleh panitia.');
   $this->actingAs($admin)->post('/admin/users/'.$user->id,['status'=>'accepted'])->assertSessionHas('success');
   $this->actingAs($user->fresh())->post('/sports/'.$sport->id.'/register')->assertSessionHas('success');
   $reg=Registration::firstOrFail();

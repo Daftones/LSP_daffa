@@ -21,9 +21,9 @@ class SportfestController {
  public function login(Request $r){
   $data=$r->validate(['email'=>'required|email','password'=>'required|string']);
   $user=User::where('email',$data['email'])->first();
-  if(!$user || !Hash::check($data['password'],$user->password)) throw ValidationException::withMessages(['email'=>'Email atau kata sandi tidak sesuai.']);
-  if($user->status==='pending') throw ValidationException::withMessages(['email'=>'Akun Anda belum diterima oleh panitia.']);
-  if($user->status==='rejected') throw ValidationException::withMessages(['email'=>'Akun Anda ditolak. Hubungi panitia untuk informasi lebih lanjut.']);
+  if(!$user || !Hash::check($data['password'],$user->password)) return back()->withInput(['email'=>$data['email']])->with('login_modal_message','Email atau password yang Anda masukkan salah.');
+  if($user->status==='pending') return back()->withInput(['email'=>$data['email']])->with('login_modal_message','Akun Anda belum diterima oleh panitia.');
+  if($user->status==='rejected') return back()->withInput(['email'=>$data['email']])->with('login_modal_message','Akun Anda ditolak. Hubungi panitia untuk informasi lebih lanjut.');
   Auth::login($user);
   $r->session()->regenerate(); return redirect('/dashboard');
  }

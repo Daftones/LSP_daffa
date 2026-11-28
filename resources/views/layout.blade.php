@@ -37,10 +37,10 @@
     </nav>
 </header>
 
-@if(session('success') || $errors->any())
+@if(session('success') || ($errors->any() && !request()->routeIs('login')))
     <div class="container feedback-wrap" aria-live="polite">
         @if(session('success'))<div class="notice notice-success" role="status">{{ session('success') }}</div>@endif
-        @if($errors->any())
+        @if($errors->any() && !request()->routeIs('login'))
             <div class="notice notice-error" role="alert">
                 <strong>Periksa kembali informasi berikut:</strong>
                 <ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
@@ -136,6 +136,17 @@
             if (label) label.textContent = input.files.length ? input.files[0].name : 'Pilih bukti pembayaran';
         });
     });
+
+    const loginModal = document.querySelector('[data-login-modal]');
+    if (loginModal) {
+        const confirmButton = loginModal.querySelector('[data-login-modal-dismiss]');
+        if (confirmButton) {
+            confirmButton.focus();
+            confirmButton.addEventListener('click', () => {
+                loginModal.hidden = true;
+            });
+        }
+    }
 })();
 </script>
 </body>

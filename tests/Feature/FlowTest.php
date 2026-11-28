@@ -7,6 +7,19 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 class FlowTest extends TestCase {
  use RefreshDatabase;
+ public function test_login_reports_credentials_and_account_status(): void {
+  $pending=User::create(['name'=>'Pending','email'=>'pending@example.test','password'=>'password123','role'=>'peserta','status'=>'pending']);
+  $this->post('/login',['email'=>$pending->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->assertGuest();
+
+  $rejected=User::create(['name'=>'Rejected','email'=>'rejected@example.test','password'=>'password123','role'=>'peserta','status'=>'rejected']);
+  $this->post('/login',['email'=>$rejected->email,'password'=>'password123'])->assertSessionHasErrors('email');
+  $this->assertGuest();
+
+  $accepted=User::create(['name'=>'Accepted','email'=>'accepted@example.test','password'=>'password123','role'=>'peserta','status'=>'accepted']);
+  $this->post('/login',['email'=>$accepted->email,'password'=>'password123'])->assertRedirect('/dashboard');
+  $this->assertAuthenticatedAs($accepted);
+ }
  public function test_registration_verification_and_payment(): void {
   $admin=User::create(['name'=>'Admin','email'=>'admin@example.test','password'=>'password123','role'=>'admin','status'=>'accepted']);
   $sport=Sport::create(['name'=>'Futsal','description'=>'Demo','fee'=>50000,'quota'=>1,'event_date'=>now()->addDay()->toDateString()]);

@@ -1,3 +1,4 @@
+
 @extends('layout')
 @section('title', 'Dashboard panitia')
 @section('content')

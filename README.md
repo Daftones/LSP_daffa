@@ -3,7 +3,7 @@
 Proyek latihan sertifikasi Web Developer, berdasarkan FR.IA.04A DIT Case 10. Pelajari dan jalankan sendiri sebelum demonstrasi; data lomba adalah contoh, bukan informasi acara resmi.
 
 ## Spesifikasi dan dependensi
-- PHP 8.2–8.4, Composer 2, Laravel 12, MySQL 8 (atau MariaDB yang kompatibel).
+- PHP 8.3–8.5, Composer 2, Laravel 13, MySQL 8 (atau MariaDB yang kompatibel).
 - Ekstensi PHP: pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, fileinfo, curl, dom, filter, session. Aktifkan juga ekstensi yang diminta Composer.
 - Bootstrap 5.3.3 melalui CDN (internet diperlukan untuk CSS Bootstrap), Blade, JavaScript Fetch API, Git/GitHub. Tidak membutuhkan Node.js/npm.
 - Penyimpanan bukti pembayaran lokal privat; ilustrasi SVG dan video MP4 lokal.
@@ -91,7 +91,10 @@ Buat repo kosong di akun GitHub sendiri sebelum push. Ganti USERNAME. Jangan men
 - Tampilan tidak rapi: cek akses CDN Bootstrap.
 - Jangan jalankan `migrate:fresh` di database berisi data penting.
 
-## Status verifikasi paket
-Sintaks PHP diperiksa menggunakan PHP CLI. Composer dan driver database tidak tersedia di lingkungan pembuatan, sehingga dependency install, migrasi MySQL, render Blade, fitur HTTP, dan UAT belum dapat dijalankan di sini. Jalankan langkah instalasi dan uji sebelum penilaian. GitHub belum dipush karena memerlukan akses akun pengguna.
+## Verifikasi lokal
+- PHP 8.4, Composer 2.8, dan Laravel 13.45 terdeteksi. `composer validate --no-check-publish` menyatakan `composer.json` valid; Composer hanya memberi peringatan bahwa lisensi belum dicantumkan.
+- `composer check-platform-reqs` berhasil. Ekstensi `pdo_mysql` dan `pdo_sqlite` tersedia.
+- `vendor\bin\phpunit.bat` lulus: 3 pengujian dan 33 assertion, menggunakan SQLite in-memory.
+- Migrasi dan UAT menggunakan MySQL belum diverifikasi. Jalankan langkah instalasi dan UAT sebelum penilaian. GitHub belum dipush karena memerlukan akses akun pengguna.
 
 Bukti yang diganti saat pengiriman ulang tetap berada di penyimpanan privat untuk retensi manual, tetapi tidak lagi ditautkan ke record pembayaran. Untuk produksi, tetapkan kebijakan retensi, audit, backup, dan pembersihan file yatim.

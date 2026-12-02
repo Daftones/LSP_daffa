@@ -16,7 +16,7 @@
         <div class="hero-visual">
             <img src="{{ asset('media/arena.svg') }}" alt="Ilustrasi arena kompetisi SportFest">
             <div class="hero-stamp"><span>SPORT</span><strong>01</strong><span>FEST</span></div>
-            <div class="hero-caption"><span>01 / SEMANGAT KOMPETISI</span><span>JAKARTA · INDONESIA</span></div>
+            <div class="hero-caption"><span>01 / SEMANGAT KOMPETISI</span><span>PALEMBANG · INDONESIA</span></div>
         </div>
     </div>
     <div class="hero-marquee" aria-hidden="true"><span>MOVE WITH PURPOSE</span><i>✳</i><span>PLAY WITH HEART</span><i>✳</i><span>MOVE WITH PURPOSE</span></div>

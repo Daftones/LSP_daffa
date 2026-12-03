@@ -31,14 +31,14 @@
         <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" placeholder="Cari cabang olahraga..." aria-label="Cari kompetisi" data-filter-target="#competition-list"></label>
         <label class="select-field"><span class="visually-hidden">Filter kategori</span><select data-category-filter aria-label="Filter kategori olahraga"><option value="all">Semua kategori</option><option value="field">Olahraga lapangan</option><option value="court">Olahraga indoor</option></select></label>
     </div>
-    <div class="competition-grid" id="competition-list">
+    <div class="competition-grid" id="competition-list" data-pagination-list>
         @forelse($sports as $sport)
             @php
                 $sportName = strtolower($sport->name);
                 $category = str_contains($sportName, 'futsal') || str_contains($sportName, 'sepak') || str_contains($sportName, 'lari') ? 'field' : 'court';
                 $photo = str_contains($sportName, 'basket') ? 'photo-1546519638-68e109498ffc' : (str_contains($sportName, 'badminton') || str_contains($sportName, 'bulu tangkis') ? 'photo-1626224583764-f87db24ac4ea' : 'photo-1574629810360-7efbbe195018');
             @endphp
-            <article class="competition-tile" data-filter-item data-category="{{ $category }}">
+            <article class="competition-tile" data-page-item data-filter-item data-category="{{ $category }}">
                 <div class="competition-image">
                     <img src="https://images.unsplash.com/{{ $photo }}?auto=format&amp;fit=crop&amp;w=1000&amp;q=85" alt="Suasana olahraga {{ $sport->name }}" loading="lazy">
                     <span class="image-index">{{ sprintf('%02d', $loop->iteration) }}</span>
@@ -73,12 +73,17 @@
         <div><span class="eyebrow">Dari meja panitia</span><h2>Info terbaru<span>.</span></h2></div>
         <a class="text-link" href="{{ auth()->check()?'/dashboard#participant-announcements':'/login' }}">SEMUA PENGUMUMAN <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="announcement-list">
+    <div class="announcement-list" data-pagination-list>
         @forelse($announcements as $announcement)
-            <article class="announcement-row">
-                <span class="announcement-date">{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}</span>
-                <div><h3>{{ $announcement->title }}</h3><p>{{ $announcement->body }}</p></div>
-                <span class="announcement-arrow" aria-hidden="true">↗</span>
+            @php $poster = $announcement->poster_url ?? null; @endphp
+            <article class="announcement-row announcement-editorial" data-page-item>
+                <img class="announcement-poster" src="{{ $poster ?: asset('media/arena.svg') }}" alt="Poster {{ $announcement->title }}" loading="lazy">
+                <div class="announcement-editorial-copy">
+                    <span class="announcement-date">{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}</span>
+                    <h3>{{ $announcement->title }}</h3>
+                    <p>{{ $announcement->body }}</p>
+                    <button class="text-link announcement-read-more" type="button" data-announcement-open data-title="{{ $announcement->title }}" data-date="{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}" data-body="{{ $announcement->body }}" data-poster="{{ $poster ?? '' }}">BACA SELENGKAPNYA <span aria-hidden="true">↗</span></button>
+                </div>
             </article>
         @empty
             <div class="empty-state empty-inline"><h3>Belum ada pengumuman.</h3><p>Informasi terbaru akan ditampilkan di sini.</p></div>

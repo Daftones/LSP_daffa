@@ -73,11 +73,93 @@ class SportfestController {
  }
  public function proof(Payment $payment){ $this->admin(); abort_unless(Storage::disk('local')->exists($payment->proof),404); return Storage::disk('local')->download($payment->proof); }
  public function announcement(Request $r,?Announcement $announcement=null){
-  $this->admin(); $data=$r->validate(['title'=>'required|string|max:190','body'=>'required|string|max:10000']);
-  if($announcement && $announcement->exists) $announcement->update($data); else Announcement::create($data);
+  $this->admin();
+  if(!$r->exists('body') && $r->exists('content')) $r->merge(['body'=>$r->input('content')]);
+  $data=$r->validate([
+   'title'=>'required|string|max:190',
+   'body'=>'required|string|max:10000',
+   'poster'=>['nullable','file','image','mimes:jpg,jpeg,png,webp','max:5120'],
+  ]);
+  $existingAnnouncement=$announcement !== null && $announcement->exists ? $announcement : null;
+  $isUpdate=$existingAnnouncement !== null;
+  $oldPosterPath=$existingAnnouncement?->poster_path;
+  $newPosterPath=null;
+  try{
+   if($r->hasFile('poster')){
+    $newPosterPath=$r->file('poster')->store('announcements','public');
+    if(!$newPosterPath) throw new \RuntimeException('Gagal menyimpan poster pengumuman.');
+   }
+   $saved=DB::transaction(function() use($existingAnnouncement,$data,$newPosterPath){
+    $attributes=['title'=>$data['title'],'body'=>$data['body']];
+    if($newPosterPath) $attributes['poster_path']=$newPosterPath;
+    if($existingAnnouncement){
+     $existingAnnouncement->update($attributes);
+     return $existingAnnouncement->fresh() ?? throw new \RuntimeException('Pengumuman tidak ditemukan setelah diperbarui.');
+    }
+    return Announcement::create($attributes);
+   });
+  }catch(\Throwable $exception){
+   if($newPosterPath){
+    try{
+     if(!Storage::disk('public')->delete($newPosterPath)) throw new \RuntimeException('Gagal menghapus poster setelah penyimpanan pengumuman gagal.');
+    }
+    catch(\Throwable $cleanupException){ report($cleanupException); }
+   }
+   report($exception);
+   if(!$r->expectsJson()){
+    return back()->withInput()->withErrors(['announcement'=>'Pengumuman gagal disimpan. Periksa penyimpanan dan coba lagi.']);
+   }
+   throw $exception;
+  }
+  if($newPosterPath && $oldPosterPath){
+   try{
+    if(!Storage::disk('public')->delete($oldPosterPath)) throw new \RuntimeException('Gagal menghapus poster lama.');
+   }catch(\Throwable $exception){
+    report($exception);
+    if(!$r->expectsJson()){
+     return back()->withInput()->withErrors(['announcement'=>'Pengumuman tersimpan, tetapi poster lama gagal dihapus. Hubungi administrator.']);
+    }
+    throw $exception;
+   }
+  }
+  if($r->expectsJson()){
+   return response()->json([
+    'id'=>$saved->id,
+    'title'=>$saved->title,
+    'body'=>$saved->body,
+    'content'=>$saved->body,
+    'poster_path'=>$saved->poster_path,
+    'poster_url'=>$saved->poster_url,
+    'publication_date'=>$saved->created_at?->toIso8601String(),
+   ],$isUpdate ? 200 : 201);
+  }
   return back()->with('success','Pengumuman disimpan.');
  }
- public function deleteAnnouncement(Announcement $announcement){ $this->admin(); $announcement->delete(); return back()->with('success','Pengumuman dihapus.'); }
+ public function deleteAnnouncement(Request $r,Announcement $announcement){
+  $this->admin();
+  $posterPath=$announcement->poster_path;
+  $deleted=DB::transaction(fn()=>$announcement->delete());
+  if(!$deleted) throw new \RuntimeException('Pengumuman gagal dihapus.');
+  if($posterPath){
+   try{
+    if(!Storage::disk('public')->delete($posterPath)) throw new \RuntimeException('Gagal menghapus poster pengumuman.');
+   }catch(\Throwable $exception){
+    report($exception);
+    if(!$r->expectsJson()){
+     return back()->withErrors(['announcement'=>'Pengumuman dihapus, tetapi poster gagal dibersihkan. Hubungi administrator.']);
+    }
+    throw $exception;
+   }
+  }
+  if($r->expectsJson()){
+   return response()->json([
+    'deleted'=>true,
+    'id'=>$announcement->id,
+    'message'=>'Announcement deleted successfully.',
+   ]);
+  }
+  return back()->with('success','Pengumuman dihapus.');
+ }
  public function health(){
   $this->admin(); try{ DB::select('SELECT 1'); $ok=is_writable(storage_path('app/private')); $free=disk_free_space(storage_path()); $ok=$ok && $free!==false && $free>104857600; return response()->json(['ok'=>$ok,'free_mb'=>$free===false?null:round($free/1048576),'memory_mb'=>round(memory_get_usage(true)/1048576,2)],$ok?200:503); }
   catch(\Throwable $e){ report($e); return response()->json(['ok'=>false],503); }

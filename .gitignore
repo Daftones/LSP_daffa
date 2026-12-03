@@ -5,6 +5,9 @@
 /storage/logs/*.log
 /storage/app/private/*
 !/storage/app/private/.gitignore
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/public/storage
 /storage/framework/sessions/*
 /storage/framework/views/*
 /storage/framework/cache/data/*

@@ -7,7 +7,7 @@
     <title>SportFest | @yield('title', 'Kompetisi dimulai di sini')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ asset('style.css') }}" rel="stylesheet">
 </head>
@@ -53,6 +53,18 @@
     @yield('content')
 </main>
 
+<dialog class="announcement-detail-modal" data-announcement-detail aria-labelledby="announcement-detail-title">
+    <div class="announcement-detail-panel">
+        <button type="button" class="modal-close announcement-detail-close" aria-label="Tutup pengumuman" data-announcement-detail-close>&times;</button>
+        <img class="announcement-detail-poster" src="{{ asset('media/arena.svg') }}" alt="" data-announcement-detail-poster>
+        <div class="announcement-detail-copy">
+            <span class="announcement-date" data-announcement-detail-date></span>
+            <h2 id="announcement-detail-title" data-announcement-detail-title></h2>
+            <p data-announcement-detail-body></p>
+        </div>
+    </div>
+</dialog>
+
 <footer class="site-footer">
     <div class="container footer-main">
         <div>
@@ -97,6 +109,66 @@
         });
     }
 
+    const paginations = new Map();
+    document.querySelectorAll('[data-pagination-list]').forEach((list) => {
+        let items = [];
+        const controls = document.createElement('nav');
+        controls.className = 'pagination-controls';
+        controls.setAttribute('aria-label', 'Navigasi halaman');
+        if (list.tagName === 'TBODY') {
+            const tableWrap = list.closest('.admin-table-wrap');
+            if (tableWrap) tableWrap.after(controls);
+        } else {
+            list.after(controls);
+        }
+
+        const pagination = {items, page: 1, render: null};
+        pagination.render = () => {
+            items = Array.from(list.children).filter((item) => item.hasAttribute('data-page-item'));
+            pagination.items = items;
+            const matching = items.filter((item) => item.dataset.filterMatch !== 'false');
+            const pages = Math.ceil(matching.length / 5);
+            pagination.page = Math.min(Math.max(pagination.page, 1), Math.max(pages, 1));
+            const start = (pagination.page - 1) * 5;
+            items.forEach((item) => { item.hidden = true; });
+            matching.slice(start, start + 5).forEach((item) => { item.hidden = false; });
+
+            controls.replaceChildren();
+            controls.hidden = matching.length <= 5;
+            if (controls.hidden) return;
+
+            const range = document.createElement('span');
+            range.className = 'pagination-range';
+            range.textContent = `Menampilkan ${start + 1}–${Math.min(start + 5, matching.length)} dari ${matching.length} data`;
+            controls.append(range);
+
+            const buttons = document.createElement('div');
+            buttons.className = 'pagination-buttons';
+            const addButton = (label, page, disabled, current) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `pagination-button${current ? ' is-active' : ''}`;
+                button.textContent = label;
+                button.disabled = disabled;
+                if (current) button.setAttribute('aria-current', 'page');
+                button.addEventListener('click', () => {
+                    pagination.page = page;
+                    pagination.render();
+                });
+                buttons.append(button);
+            };
+            addButton('Sebelumnya', pagination.page - 1, pagination.page === 1, false);
+            for (let page = 1; page <= pages; page += 1) {
+                addButton(String(page), page, false, page === pagination.page);
+            }
+            addButton('Berikutnya', pagination.page + 1, pagination.page === pages, false);
+            controls.append(buttons);
+        };
+        paginations.set(list, pagination);
+        list.addEventListener('pagination:refresh', () => pagination.render());
+        pagination.render();
+    });
+
     document.querySelectorAll('[data-filter-target]').forEach((input) => {
         const target = document.querySelector(input.dataset.filterTarget);
         if (!target) return;
@@ -110,10 +182,15 @@
             items.forEach((item) => {
                 const textMatches = !term || item.textContent.toLowerCase().includes(term);
                 const categoryMatches = !category || category.value === 'all' || item.dataset.category === category.value;
-                item.hidden = !(textMatches && categoryMatches);
-                if (!item.hidden) visible += 1;
+                item.dataset.filterMatch = String(textMatches && categoryMatches);
+                if (textMatches && categoryMatches) visible += 1;
             });
             if (empty) empty.hidden = visible > 0;
+            const pagination = paginations.get(target);
+            if (pagination) {
+                pagination.page = 1;
+                pagination.render();
+            }
         };
         input.addEventListener('input', filterItems);
         if (category) category.addEventListener('change', filterItems);
@@ -136,6 +213,44 @@
             if (label) label.textContent = input.files.length ? input.files[0].name : 'Pilih bukti pembayaran';
         });
     });
+
+    const detailModal = document.querySelector('[data-announcement-detail]');
+    if (detailModal) {
+        const detailTitle = detailModal.querySelector('[data-announcement-detail-title]');
+        const detailDate = detailModal.querySelector('[data-announcement-detail-date]');
+        const detailBody = detailModal.querySelector('[data-announcement-detail-body]');
+        const detailPoster = detailModal.querySelector('[data-announcement-detail-poster]');
+        const fallbackPoster = @json(asset('media/arena.svg'));
+        let closeTimer;
+        const closeDetail = () => {
+            detailModal.classList.add('is-closing');
+            window.clearTimeout(closeTimer);
+            closeTimer = window.setTimeout(() => {
+                if (detailModal.open) detailModal.close();
+                detailModal.classList.remove('is-closing');
+            }, 150);
+        };
+        document.querySelectorAll('[data-announcement-open]').forEach((button) => {
+            button.addEventListener('click', () => {
+                window.clearTimeout(closeTimer);
+                detailModal.classList.remove('is-closing');
+                detailTitle.textContent = button.dataset.title || '';
+                detailDate.textContent = button.dataset.date || '';
+                detailBody.textContent = button.dataset.body || '';
+                detailPoster.src = button.dataset.poster || fallbackPoster;
+                detailPoster.alt = `Poster ${button.dataset.title || 'pengumuman'}`;
+                detailModal.showModal();
+            });
+        });
+        detailModal.querySelectorAll('[data-announcement-detail-close]').forEach((button) => {
+            button.addEventListener('click', closeDetail);
+        });
+        detailModal.addEventListener('click', (event) => {
+            if (event.target === detailModal) closeDetail();
+        });
+        detailModal.addEventListener('cancel', (event) => { event.preventDefault(); closeDetail(); });
+        detailModal.addEventListener('close', () => detailModal.classList.remove('is-closing'));
+    }
 
     const loginModal = document.querySelector('[data-login-modal]');
     if (loginModal) {

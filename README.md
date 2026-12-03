@@ -20,6 +20,7 @@ Proyek latihan sertifikasi Web Developer, berdasarkan FR.IA.04A DIT Case 10. Pel
    ```bash
    php artisan key:generate
    php artisan migrate --seed
+   php artisan storage:link
    php artisan serve
    ```
 6. Buka http://127.0.0.1:8000. Masuk admin menggunakan email dan password yang tadi dibuat di `.env`. Peserta membuat akun sendiri. Seeder tidak mengubah password admin yang sudah ada; gunakan proses reset administratif yang aman jika diperlukan.
@@ -27,7 +28,7 @@ Proyek latihan sertifikasi Web Developer, berdasarkan FR.IA.04A DIT Case 10. Pel
 ## Fitur dan aturan bisnis
 **Peserta:** daftar akun, cek status memakai email+password, login setelah disetujui, daftar lomba, lihat status, kirim bukti pembayaran JPG/PNG/PDF (maks 2 MB), lihat status pembayaran dan pengumuman. Jika pembayaran ditolak, peserta dapat mengirim ulang. Pendaftaran lomba ditolak bersifat final pada versi ini.
 
-**Admin:** login, terima/tolak akun peserta, terima/tolak pendaftaran, terima/tolak pembayaran, unduh bukti pembayaran, CRUD pengumuman. Katalog lomba diisi seeder; manajemen katalog melalui UI bukan persyaratan use case pada soal.
+**Admin:** login, terima/tolak akun peserta, terima/tolak pendaftaran, terima/tolak pembayaran, unduh bukti pembayaran, CRUD pengumuman, dan unggah poster JPG/JPEG/PNG/WEBP (maks 5 MB). Poster disimpan pada public disk dan ditampilkan pada pengumuman publik.
 
 Status `pending` = menunggu, `accepted` = diterima, `rejected` = ditolak. Pendaftaran pending dan accepted memesan kuota; rejected melepas kuota. Satu peserta satu pendaftaran per cabang. Pembayaran hanya jika pendaftaran diterima, nominal harus sama dengan biaya yang dicatat saat mendaftar. Konfirmasi manual oleh admin, bukan payment gateway. Verifikasi akun dan lomba final agar proses konsisten.
 
@@ -38,7 +39,7 @@ Status `pending` = menunggu, `accepted` = diterima, `rejected` = ditolak. Pendaf
 | sports | id, name, description, fee, quota, event_date | 1:N registrations |
 | registrations | id, user_id, sport_id, status, fee | N:1 users/sports; 1:0..1 payments |
 | payments | id, registration_id, amount, proof, status | N:1 registrations, FK unik |
-| announcements | id, title, body | Independen |
+| announcements | id, title, body, poster_path (nullable) | Independen |
 
 ```mermaid
 erDiagram
@@ -49,6 +50,7 @@ erDiagram
   bigint id PK
   string title
   text body
+  string poster_path "nullable"
  }
 ```
 Contoh SQL untuk demo:
@@ -62,7 +64,7 @@ GROUP BY s.id,s.name;
 ```
 
 ## Arsitektur dan keamanan
-Routes -> controller -> model Eloquent -> MySQL -> Blade. `auth` middleware dan pemeriksaan role/status di controller membatasi akses; peserta tidak dapat mengirim bukti untuk pendaftaran milik orang lain. Password di-hash, form memakai CSRF, validasi server, parameter binding Eloquent, escaping Blade, rate limit pada form autentikasi, sesi diregenerasi setelah login. Bukti pembayaran disimpan privat dan hanya admin dapat mengunduh. Transaksi dan `lockForUpdate()` pada baris olahraga menjaga kuota ketika permintaan bersamaan. Constraint unik melindungi duplikasi. Endpoint admin `/admin/health` diperiksa setiap 15 detik; koneksi DB, disk bebas dan memori proses ditampilkan. Jika pemeriksaan gagal, alert merah muncul. Halaman 500 generik untuk kegagalan server. Tidak ada alert email eksternal dan bukan sistem monitoring produksi.
+Routes -> controller -> model Eloquent -> MySQL -> Blade. `auth` middleware dan pemeriksaan role/status di controller membatasi akses; peserta tidak dapat mengirim bukti untuk pendaftaran milik orang lain. Password di-hash, form memakai CSRF, validasi server, parameter binding Eloquent, escaping Blade, rate limit pada form autentikasi, sesi diregenerasi setelah login. Bukti pembayaran disimpan privat dan hanya admin dapat mengunduh. Poster pengumuman divalidasi server, disimpan pada `storage/app/public/announcements/`, dan disajikan melalui `public/storage`; hanya admin terautentikasi yang dapat mengunggahnya. Transaksi dan `lockForUpdate()` pada baris olahraga menjaga kuota ketika permintaan bersamaan. Constraint unik melindungi duplikasi. Endpoint admin `/admin/health` diperiksa setiap 15 detik; koneksi DB, disk bebas dan memori proses ditampilkan. Jika pemeriksaan gagal, alert merah muncul. Halaman 500 generik untuk kegagalan server. Tidak ada alert email eksternal dan bukan sistem monitoring produksi.
 
 ## GitHub
 Folder berisi source tanpa `vendor`, `.env`, dan data bukti. Riwayat Git lokal disertakan sebagai `sportfest-history.bundle` di ZIP (opsional untuk mengimpor commit lokal). Untuk memulai repo sendiri:
@@ -94,7 +96,7 @@ Buat repo kosong di akun GitHub sendiri sebelum push. Ganti USERNAME. Jangan men
 ## Verifikasi lokal
 - PHP 8.4, Composer 2.8, dan Laravel 13.45 terdeteksi. `composer validate --no-check-publish` menyatakan `composer.json` valid; Composer hanya memberi peringatan bahwa lisensi belum dicantumkan.
 - `composer check-platform-reqs` berhasil. Ekstensi `pdo_mysql` dan `pdo_sqlite` tersedia.
-- `vendor\bin\phpunit.bat` lulus: 3 pengujian dan 33 assertion, menggunakan SQLite in-memory.
+- `php vendor\phpunit\phpunit\phpunit` lulus: 8 pengujian dan 90 assertion, menggunakan SQLite in-memory.
 - Migrasi dan UAT menggunakan MySQL belum diverifikasi. Jalankan langkah instalasi dan UAT sebelum penilaian. GitHub belum dipush karena memerlukan akses akun pengguna.
 
 Bukti yang diganti saat pengiriman ulang tetap berada di penyimpanan privat untuk retensi manual, tetapi tidak lagi ditautkan ke record pembayaran. Untuk produksi, tetapkan kebijakan retensi, audit, backup, dan pembersihan file yatim.

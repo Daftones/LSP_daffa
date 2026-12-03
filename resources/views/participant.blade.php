@@ -44,7 +44,7 @@
                 <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" placeholder="Cari cabang olahraga..." aria-label="Cari kompetisi" data-filter-target="#dashboard-sports"></label>
                 <label class="select-field"><span class="visually-hidden">Filter kategori</span><select data-category-filter aria-label="Filter kategori olahraga"><option value="all">Semua kategori</option><option value="field">Olahraga lapangan</option><option value="court">Olahraga indoor</option></select></label>
             </div>
-            <div class="dashboard-sport-list" id="dashboard-sports">
+            <div class="dashboard-sport-list" id="dashboard-sports" data-pagination-list>
                 @forelse($sports as $sport)
                     @php
                         $sportName = strtolower($sport->name);
@@ -53,7 +53,7 @@
                         $alreadyRegistered = $registrations->contains('sport_id', $sport->id);
                         $isPast = $sport->event_date->lt(today());
                     @endphp
-                    <article class="dashboard-sport-row" data-filter-item data-category="{{ $category }}">
+                    <article class="dashboard-sport-row" data-page-item data-filter-item data-category="{{ $category }}">
                         <div class="sport-thumb"><img src="https://images.unsplash.com/{{ $photo }}?auto=format&amp;fit=crop&amp;w=500&amp;q=80" alt="" loading="lazy"></div>
                         <div class="sport-row-copy"><span class="eyebrow">{{ $sport->event_date->format('d M Y') }} · {{ $category==='field'?'LAPANGAN':'INDOOR' }}</span><h3>{{ $sport->name }}</h3><p>{{ $sport->description }}</p></div>
                         <div class="sport-row-fee"><strong>Rp {{ number_format($sport->fee,0,',','.') }}</strong><span>Biaya pendaftaran</span></div>
@@ -73,9 +73,9 @@
                 <div><span class="eyebrow">Perjalananmu</span><h2>Kompetisiku<span>.</span></h2></div>
                 <span class="section-count">{{ $registrations->count() }} PENDAFTARAN</span>
             </div>
-            <div class="registration-list">
+            <div class="registration-list" data-pagination-list>
                 @forelse($registrations as $registration)
-                    <article class="registration-row">
+                    <article class="registration-row" data-page-item>
                         <div class="registration-number">{{ sprintf('%02d', $loop->iteration) }}</div>
                         <div class="registration-copy"><h3>{{ $registration->sport->name }}</h3><span>Terdaftar {{ $registration->created_at?->format('d M Y') ?? '—' }} · Rp {{ number_format($registration->fee,0,',','.') }}</span></div>
                         <div class="registration-status"><span class="status-caption">Pendaftaran</span>@include('status-badge',['status'=>$registration->status])</div>
@@ -92,10 +92,10 @@
                 <div><span class="eyebrow">Langkah berikutnya</span><h2>Konfirmasi pembayaran<span>.</span></h2></div>
                 <p>Unggah bukti setelah pendaftaranmu diterima panitia.</p>
             </div>
-            <div class="payment-list">
+            <div class="payment-list" data-pagination-list>
                 @php $payableRegistrations = $registrations->filter(fn ($registration) => $registration->status === 'accepted' && (!$registration->payment || $registration->payment->status === 'rejected')); @endphp
                 @forelse($payableRegistrations as $registration)
-                    <article class="payment-panel">
+                    <article class="payment-panel" data-page-item>
                         <div class="payment-panel-heading"><div><span class="eyebrow">{{ $registration->sport->name }}</span><h3>Unggah bukti pembayaran</h3></div><strong>Rp {{ number_format($registration->fee,0,',','.') }}</strong></div>
                         <p>Pastikan jumlah transfer sesuai biaya pendaftaran. File JPG, PNG, atau PDF, maksimum 2 MB.</p>
                         <form method="post" action="/registrations/{{ $registration->id }}/pay" enctype="multipart/form-data" class="payment-form">
@@ -114,9 +114,18 @@
 
         <section class="dashboard-section" id="participant-announcements">
             <div class="dashboard-section-heading"><div><span class="eyebrow">Dari panitia</span><h2>Pengumuman<span>.</span></h2></div></div>
-            <div class="announcement-list announcement-list-dashboard">
+            <div class="announcement-list announcement-list-dashboard" data-pagination-list>
                 @forelse($announcements as $announcement)
-                    <article class="announcement-row"><span class="announcement-date">{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}</span><div><h3>{{ $announcement->title }}</h3><p>{{ $announcement->body }}</p></div><span class="announcement-arrow" aria-hidden="true">↗</span></article>
+                    @php $poster = $announcement->poster_url ?? null; @endphp
+                    <article class="announcement-row announcement-editorial" data-page-item>
+                        <img class="announcement-poster" src="{{ $poster ?: asset('media/arena.svg') }}" alt="Poster {{ $announcement->title }}" loading="lazy">
+                        <div class="announcement-editorial-copy">
+                            <span class="announcement-date">{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}</span>
+                            <h3>{{ $announcement->title }}</h3>
+                            <p>{{ $announcement->body }}</p>
+                            <button class="text-link announcement-read-more" type="button" data-announcement-open data-title="{{ $announcement->title }}" data-date="{{ $announcement->created_at?->format('d M Y') ?? 'SPORTFEST' }}" data-body="{{ $announcement->body }}" data-poster="{{ $poster ?? '' }}">BACA SELENGKAPNYA <span aria-hidden="true">↗</span></button>
+                        </div>
+                    </article>
                 @empty
                     <div class="empty-state"><h3>Belum ada pengumuman.</h3><p>Informasi dari panitia akan muncul di sini.</p></div>
                 @endforelse
